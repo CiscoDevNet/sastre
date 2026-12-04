@@ -5,7 +5,7 @@ Sastre 1.29 [tbd, 2026]
 - Added support for backup/restore/deletion of network hierarchy nodes (SD-WAN Manager 20.15 and newer). On restore, nodes are pushed parent before child and their parent references are remapped to the ids on the target. The global node is never pushed, it is matched to the target global node so that nodes under it can be restored. On delete, child nodes are removed before their parents and the global node is skipped, as it cannot be deleted.
 - SD-WAN Manager 20.18 support, including support for the following API endpoints:
   - New SD-WAN transport profile parcels: dsl-ipoe, and policy object subparcels to ipv4-acl and ipv6-acl
-  - New SD-WAN service profile parcels: policy object subparcels to ipv4-acl and ipv6-acl
+  - New SD-WAN service profile parcels: policy object subparcels to ipv4-acl and ipv6-acl [#102]
   - New SD-WAN system profile parcels: ca-cert
   - New SD-WAN topology profile and the following parcels: custom-control, hubspoke and mesh
 
