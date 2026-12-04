@@ -1284,8 +1284,8 @@ class ProfileSdwanSystemIndex(FeatureProfileIndex):
 class ProfileSdwanService(FeatureProfile):
     api_path = ApiPath('v1/feature-profile/sdwan/service')
     store_path = ('feature_profiles', 'sdwan', 'service')
-    ordered_parcel_names = ("route-policy", "routing/bgp", "routing/ospf", "routing/eigrp", "routing/ospfv3/ipv4",
-                            "routing/ospfv3/ipv6", "routing/multicast")
+    ordered_parcel_names = ("ipv4-acl", "ipv6-acl", "route-policy", "routing/bgp", "routing/ospf", "routing/eigrp",
+                            "routing/ospfv3/ipv4", "routing/ospfv3/ipv6", "routing/multicast")
     parcel_api_paths = ApiPathGroup({
         "dhcp-server": ApiPath("v1/feature-profile/sdwan/service/{serviceId}/dhcp-server"),
         "routing/bgp": ApiPath("v1/feature-profile/sdwan/service/{serviceId}/routing/bgp"),
@@ -1354,7 +1354,8 @@ class ProfileSdwanService(FeatureProfile):
         PathKey("route-policy", "routing/ospfv3/ipv6"): ...,
         PathKey("route-policy", "lan/vpn"): ...,
     } | {
-        PathKey(policy_obj_parcel, "route-policy"): ...
+        PathKey(policy_obj_parcel, parent_parcel): ...
+        for parent_parcel in ("route-policy", "ipv4-acl", "ipv6-acl")
         for policy_obj_parcel in ProfileSdwanPolicy.ordered_parcel_names
     })
 
@@ -1368,6 +1369,8 @@ class ProfileSdwanServiceIndex(FeatureProfileIndex):
 class ProfileSdwanTransport(FeatureProfile):
     api_path = ApiPath('v1/feature-profile/sdwan/transport')
     store_path = ('feature_profiles', 'sdwan', 'transport')
+    ordered_parcel_names = ("ipv4-acl", "ipv6-acl", "route-policy", "routing/bgp", "routing/ospf",
+                            "routing/ospfv3/ipv4", "routing/ospfv3/ipv6")
     parcel_api_paths = ApiPathGroup({
         "routing/bgp": ApiPath("v1/feature-profile/sdwan/transport/{transportId}/routing/bgp"),
         "routing/ospf": ApiPath("v1/feature-profile/sdwan/transport/{transportId}/routing/ospf"),
@@ -1474,7 +1477,8 @@ class ProfileSdwanTransport(FeatureProfile):
         PathKey("ipv6-acl", "wan/vpn/interface/ethpppoe"): ...,
         PathKey("wan/vpn/interface/ethernet", "wan/vpn/interface/ethernet"): ...,
     } | {
-        PathKey(policy_obj_parcel, "route-policy"): ...
+        PathKey(policy_obj_parcel, parent_parcel): ...
+        for parent_parcel in ("route-policy", "ipv4-acl", "ipv6-acl")
         for policy_obj_parcel in ProfileSdwanPolicy.ordered_parcel_names
     })
 

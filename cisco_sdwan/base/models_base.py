@@ -181,6 +181,15 @@ class ApiPathGroup:
 
         return self._path_map.get(key.parcel_type), False
 
+    def is_registered_type(self, parcel_type: str) -> bool:
+        """
+        Indicates whether the provided parcel_type is registered with this api path group, either as a parcel or as a
+        parcel reference
+        @param parcel_type: Parcel type
+        @return: True if this parcel type is registered, False otherwise
+        """
+        return parcel_type in self._path_map or parcel_type in self._referenced_types
+
     def is_referenced_type(self, parcel_type: str) -> bool:
         """
         Indicates whether the provided parcel_type is a type that can be referenced
@@ -1054,6 +1063,16 @@ class FeatureProfile(Config2Item):
 
         # Index dict used for defining traverse order. Used when ordered_parcel_names is provided
         self._parcel_index = {parcel_name: index for index, parcel_name in enumerate(self.ordered_parcel_names or [])}
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+
+        # Ensure parcels defined in ordered_parcel_names are registered in parcel_api_paths
+        for parcel_name in cls.ordered_parcel_names or ():
+            if cls.parcel_api_paths is None or not cls.parcel_api_paths.is_registered_type(parcel_name):
+                raise ModelException(
+                    f"{cls.__name__} parcel {parcel_name} in ordered_parcel_names is not in parcel_api_paths."
+                )
 
     @property
     def is_system(self):
