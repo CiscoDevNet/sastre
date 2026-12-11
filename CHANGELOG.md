@@ -1,4 +1,4 @@
-Sastre 1.29 [tbd, 2026]
+Sastre 1.29 [December 11, 2026]
 ================================
 
 #### Improvements:
@@ -8,6 +8,7 @@ Sastre 1.29 [tbd, 2026]
   - New SD-WAN service profile parcels: policy object subparcels to ipv4-acl and ipv6-acl [#102]
   - New SD-WAN system profile parcels: ca-cert
   - New SD-WAN topology profile and the following parcels: custom-control, hubspoke and mesh
+- Backup task now skips device templates when all of them are factory default. Feature templates are similarly skipped when all of them are factory default and device templates are all factory default (or not present).
 
 #### Fixes:
 - When updating an existing item, restore task can fail with a traceback and the whole task is aborted if SD-WAN Manager returns an empty response payload to the update (PUT) request. This has been fixed, now the item is logged as failed but the task itself continues. This condition only happens with restore --update.
