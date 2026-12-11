@@ -31,7 +31,7 @@ IdName = namedtuple('IdName', ['id', 'name'])
 
 
 class UpdateEval:
-    def __init__(self, data):
+    def __init__(self, data: dict[str, Any] | list[str]):
         self.is_policy = isinstance(data, list)
         # Master template updates (PUT requests) return a dict containing a 'data' key. Non-master templates don't.
         self.is_master = isinstance(data, dict) and 'data' in data
@@ -180,6 +180,15 @@ class ApiPathGroup:
             return parcel_reference_path, True
 
         return self._path_map.get(key.parcel_type), False
+
+    def is_registered_type(self, parcel_type: str) -> bool:
+        """
+        Indicates whether the provided parcel_type is registered with this api path group, either as a parcel or as a
+        parcel reference
+        @param parcel_type: Parcel type
+        @return: True if this parcel type is registered, False otherwise
+        """
+        return parcel_type in self._path_map or parcel_type in self._referenced_types
 
     def is_referenced_type(self, parcel_type: str) -> bool:
         """
@@ -481,7 +490,7 @@ class BulkStateItem(OperationalItem):
         return obj
 
 
-def entry_time_parse(timestamp: str) -> datetime:
+def entry_time_parse(timestamp: int | str) -> datetime:
     return datetime.fromtimestamp(float(timestamp) / 1000, tz=timezone.utc)
 
 
@@ -887,6 +896,14 @@ class IndexConfigItem(ConfigItem):
     store_path = ('inventory',)
     store_file = None
 
+    @property
+    def is_all_factory_default(self) -> bool:
+        """
+        Returns whether every item in this index is a factory default item. An index without items is considered all
+        factory default, as it has no item that is not factory default.
+        """
+        return all(self.iter(self.factory_default_tag, default=False))
+
     @classmethod
     def create(cls, item_list: Sequence[ConfigItem], id_hint_dict: Mapping[str, str]):
         def index_entry_dict(item_obj: ConfigItem):
@@ -1054,6 +1071,16 @@ class FeatureProfile(Config2Item):
 
         # Index dict used for defining traverse order. Used when ordered_parcel_names is provided
         self._parcel_index = {parcel_name: index for index, parcel_name in enumerate(self.ordered_parcel_names or [])}
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+
+        # Ensure parcels defined in ordered_parcel_names are registered in parcel_api_paths
+        for parcel_name in cls.ordered_parcel_names or ():
+            if cls.parcel_api_paths is None or not cls.parcel_api_paths.is_registered_type(parcel_name):
+                raise ModelException(
+                    f"{cls.__name__} parcel {parcel_name} in ordered_parcel_names is not in parcel_api_paths."
+                )
 
     @property
     def is_system(self):
