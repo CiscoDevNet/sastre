@@ -896,6 +896,14 @@ class IndexConfigItem(ConfigItem):
     store_path = ('inventory',)
     store_file = None
 
+    @property
+    def is_all_factory_default(self) -> bool:
+        """
+        Returns whether every item in this index is a factory default item. An index without items is considered all
+        factory default, as it has no item that is not factory default.
+        """
+        return all(self.iter(self.factory_default_tag, default=False))
+
     @classmethod
     def create(cls, item_list: Sequence[ConfigItem], id_hint_dict: Mapping[str, str]):
         def index_entry_dict(item_obj: ConfigItem):

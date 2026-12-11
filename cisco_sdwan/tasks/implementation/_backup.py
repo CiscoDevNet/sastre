@@ -7,10 +7,11 @@ from uuid import uuid4
 from cisco_sdwan.__version__ import __doc__ as title
 from cisco_sdwan.base.rest_api import Rest, RestAPIException
 from cisco_sdwan.base.catalog import catalog_iter, CATALOG_TAG_ALL
-from cisco_sdwan.base.models_base import ServerInfo, ModelException
+from cisco_sdwan.base.models_base import ServerInfo, ModelException, IndexConfigItem
 from cisco_sdwan.base.models_vmanage import (DeviceConfig, DeviceConfigRFS, DeviceTemplate, DeviceTemplateAttached,
                                              DeviceTemplateValues, EdgeInventory, ControlInventory, EdgeCertificate,
-                                             ConfigGroup, ConfigGroupValues, ConfigGroupAssociated)
+                                             ConfigGroup, ConfigGroupValues, ConfigGroupAssociated,
+                                             FeatureTemplateIndex, DeviceTemplateIndex)
 from cisco_sdwan.tasks.utils import TaskOptions, TagOptions, filename_type, regex_type, default_workdir
 from cisco_sdwan.tasks.common import regex_filter, clean_dir, Task, archive_create
 from cisco_sdwan.tasks.models import TaskArgs, CatalogTag
@@ -94,6 +95,9 @@ class TaskBackup(Task):
             if item_index is None:
                 self.log_debug(f'Skipped {info}, item not supported by this SD-WAN Manager')
                 continue
+            if self.is_template_skip(api, item_index):
+                self.log_info(f'Skipped {info}, all items are factory default')
+                continue
             if item_index.save(parsed_args.workdir):
                 self.log_info(f'Saved {info} index')
 
@@ -148,6 +152,28 @@ class TaskBackup(Task):
             self.log_debug('Temporary workdir deleted')
 
         return
+
+    def is_template_skip(self, api: Rest, item_index: IndexConfigItem) -> bool:
+        """
+        Device and feature templates are skipped from the backup when all of them are factory default, as in that case
+        there is nothing to restore that is not already on an SD-WAN Manager. Feature templates are only skipped if
+        device templates are also all factory default, otherwise they may be needed as device template dependencies.
+        """
+        if not isinstance(item_index, (DeviceTemplateIndex, FeatureTemplateIndex)):
+            return False
+
+        if not item_index.is_all_factory_default:
+            return False
+
+        if isinstance(item_index, FeatureTemplateIndex):
+            device_template_index = DeviceTemplateIndex.get(api)
+            if device_template_index is None:
+                self.log_debug('Failed retrieving device template index, feature templates will be backed up')
+                return False
+
+            return device_template_index.is_all_factory_default
+
+        return True
 
     def save_running_configs(self, api: Rest, workdir: str) -> None:
         inventory_list = [(ControlInventory.get(api), 'controller')]
